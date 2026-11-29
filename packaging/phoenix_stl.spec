@@ -46,5 +46,6 @@ exe = EXE(
     name="PhoenixSTLStudio",
     console=False,
     upx=False,
+    icon=os.path.join(SPECPATH, "app.ico"),
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="PhoenixSTLStudio", upx=False)

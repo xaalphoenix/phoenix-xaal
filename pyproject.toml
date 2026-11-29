@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phoenix-stl-studio"
-version = "0.1.0"
+version = "0.3.0"
 description = "Prepare STL files for 3D printing: cut, connect and repair, even very heavy models."
 requires-python = ">=3.10"
 dependencies = [
@@ -31,7 +31,7 @@ phoenix-stl = "phoenix_stl.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-phoenix_stl = ["i18n/*.json", "assets/fonts/*"]
+phoenix_stl = ["i18n/*.json", "assets/fonts/*", "assets/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

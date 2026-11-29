@@ -31,8 +31,12 @@ def section_loops(mesh: Mesh, normal, origin) -> list[np.ndarray]:
     return _loops(mesh.vertices, mesh.faces, d)
 
 
-def _loops(vertices: np.ndarray, faces: np.ndarray, d: np.ndarray) -> list[np.ndarray]:
-    """Outlines where the per-vertex signed distance d crosses zero (faces may be a subset)."""
+def _loops(vertices: np.ndarray, faces: np.ndarray, d: np.ndarray, dropped: list | None = None) -> list[np.ndarray]:
+    """Outlines where the per-vertex signed distance d crosses zero (faces may be a subset).
+
+    `dropped` (a list) receives the number of segments left out because their
+    chain did not close (holes in the mesh).
+    """
     if not len(faces):
         return []
     used = np.unique(faces)
@@ -66,7 +70,10 @@ def _loops(vertices: np.ndarray, faces: np.ndarray, d: np.ndarray) -> list[np.nd
     w = (du / (du - dv))[:, None]
     pu = vertices[eu].astype(np.float64)
     pts = pu + w * (vertices[ev].astype(np.float64) - pu)
-    return [pts[loop] for loop in _cycles(len(keys), a_node, b_node)]
+    cycles = _cycles(len(keys), a_node, b_node)
+    if dropped is not None:
+        dropped.append(m - sum(len(c) for c in cycles))
+    return [pts[loop] for loop in cycles]
 
 
 def _cycles(n_nodes: int, a: np.ndarray, b: np.ndarray) -> list[np.ndarray]:
@@ -140,7 +147,7 @@ def _area(p: np.ndarray) -> float:
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
-def section_stack(mesh: Mesh, normal, origin, offsets) -> list[list[np.ndarray]]:
+def section_stack(mesh: Mesh, normal, origin, offsets, dropped: list | None = None) -> list[list[np.ndarray]]:
     """section_loops at several offsets along the normal.
 
     Distances are computed once; each level then only looks at the faces it
@@ -162,7 +169,7 @@ def section_stack(mesh: Mesh, normal, origin, offsets) -> list[list[np.ndarray]]
     for t in offsets:
         pad = 1e-6 * (1.0 + abs(t))
         crossing = np.nonzero((fmin <= t + pad) & (fmax >= t - pad))[0]
-        out.append(_loops(mesh.vertices, mesh.faces[crossing], d - t))
+        out.append(_loops(mesh.vertices, mesh.faces[crossing], d - t, dropped))
     return out
 
 

@@ -343,3 +343,33 @@ def test_decal_tab(window, qtbot, tmp_path, cube):
     tool.set_image(lum, name="square.png")
     assert panel.use_image.isChecked() and tool.src[25, 25] == 255 and tool.src[2, 2] == 0
     assert panel.size_h.value() == pytest.approx(panel.size_w.value())
+
+
+def test_contour_tab_and_tools_menu(window, qtbot, tmp_path, sphere):
+    from phoenix_stl.core.io_stl import save_stl
+
+    src = str(tmp_path / "ball.stl")
+    save_stl(sphere, src)
+    window.open_files([src])
+    wait_idle(qtbot, window)
+    # every tool is in the Tools menu and switches to its page
+    assert len(window.tool_actions) == window.tabs.count() >= 8
+    window.tool_actions[window._tab_index[window.contour]].trigger()
+    assert window._tab_is(window.contour)
+    panel = window.contour
+    panel.thickness.setValue(2.0)
+    panel.gap.setValue(2.0)
+    qtbot.wait(200)
+    assert "contour_lines" in window.viewport._overlays and "5" in panel.info.text()
+    panel.gap.setValue(0.0)
+    assert not panel.combine.isEnabled()  # touching plates stay separate parts
+    panel.gap.setValue(2.0)
+    panel.apply_btn.click()
+    wait_idle(qtbot, window)
+    parts = sorted(window.parts.parts.values(), key=lambda p: p.name)
+    assert [p.name for p in parts] == [f"ball_c0{i}" for i in range(1, 6)]
+    assert all(p.status == "printable" for p in parts)
+    assert "contour_lines" not in window.viewport._overlays  # no lines over the fresh plates
+    window.undo()
+    wait_idle(qtbot, window)
+    assert [p.name for p in window.parts.parts.values()] == ["ball"]

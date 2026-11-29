@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtGui import QFont, QFontDatabase, QIcon
 
 FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "fonts")
 
@@ -36,6 +36,10 @@ def load_fonts() -> str:
     return family
 
 
+def app_icon() -> QIcon:
+    return QIcon(os.path.join(os.path.dirname(FONT_DIR), "icon.png"))
+
+
 def app_font(family: str) -> QFont:
     f = QFont(family or "Segoe UI")
     f.setPointSizeF(9.5)
@@ -61,6 +65,11 @@ QTabWidget::pane {{ border: none; background: {PANEL}; }}
 QTabBar::tab {{ background: {PANEL}; color: {TEXT_DIM}; padding: 8px 10px; border: none;
                border-bottom: 2px solid transparent; }}
 QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {ACCENT}; }}
+QWidget#toolBar {{ background: {PANEL}; border-bottom: 1px solid {BORDER}; }}
+QToolButton#toolTab {{ background: {PANEL}; color: {TEXT_DIM}; padding: 6px 2px; border: 1px solid transparent;
+    border-bottom: 2px solid transparent; border-radius: 4px; }}
+QToolButton#toolTab:hover {{ color: {TEXT}; border-color: {BORDER}; }}
+QToolButton#toolTab:checked {{ color: {TEXT}; background: {PANEL_2}; border-bottom: 2px solid {ACCENT}; }}
 QGroupBox {{ border: 1px solid {BORDER}; border-radius: 8px; margin-top: 14px; padding: 10px 8px 8px 8px; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 10px; right: 10px; padding: 0 4px; color: {TEXT_DIM}; }}
 QPushButton {{ background: {PANEL_2}; border: 1px solid {BORDER}; border-radius: 6px; padding: 6px 12px; }}

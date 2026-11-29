@@ -39,6 +39,7 @@ def main(argv=None) -> int:
     app.setFont(style.app_font(family))
     app.setStyle("Fusion")
     app.setStyleSheet(style.STYLESHEET)
+    app.setWindowIcon(style.app_icon())
     i18n.init(args.lang)
 
     from .ui.main_window import MainWindow

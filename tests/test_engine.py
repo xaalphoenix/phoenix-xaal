@@ -251,3 +251,21 @@ def test_engine_decal(engine, tmp_path, cube):
     ev = engine.wait(engine.submit("decal", pid=part["id"], name="box", origin=(0, 0, 300), normal=(0, 0, 1),
                                    image=img, params=p.to_dict()))
     assert ev.kind == "error" and ev.code == "decal_failed"
+
+
+def test_engine_contour(engine, tmp_path, sphere):
+    from phoenix_stl.core.contour import ContourParams
+    part = load(engine, tmp_path, sphere, "ball")["part"]
+    ev = engine.wait(engine.submit("contour", pid=part["id"], name="ball",
+                                   params=ContourParams(thickness=2, gap=2).to_dict()))
+    assert ev.kind == "result", ev
+    assert ev.result["removed"] == [part["id"]] and ev.result["plates"] == 5
+    assert [x["part"]["name"] for x in ev.result["added"]] == [f"ball_c0{i}" for i in range(1, 6)]
+    ev = engine.wait(engine.submit("contour", pid=part["id"], name="ball",
+                                   params=ContourParams(axis="x", thickness=2, gap=2, combine=True).to_dict()))
+    assert [x["part"]["name"] for x in ev.result["added"]] == ["ball_contour"]
+    rep = engine.wait(engine.submit("analyze", pid=ev.result["added"][0]["part"]["id"])).result["report"]
+    assert rep["printable"] and rep["shells"] == 5
+    ev = engine.wait(engine.submit("contour", pid=part["id"], name="ball",
+                                   params=ContourParams(thickness=0.005, gap=0.001).to_dict()))
+    assert ev.kind == "error" and ev.code == "contour_many"

@@ -17,6 +17,7 @@ import numpy as np
 from ..core import hardware
 from ..core.analyze import analyze as _analyze
 from ..core import connectors as conn
+from ..core import contour as contourlib
 from ..core import decal as decallib
 from ..core import mold as moldlib
 from ..core.boolean import NotSolid, union
@@ -129,6 +130,31 @@ def op_grid_cut(store, progress, pid: str, name: str, planes: list, preview_face
         added.append(_store_new(store, part, cell_name(name, idx, counts), each,
                                 _sub(progress, a, a + 0.25 / len(pieces))))
     return {"removed": [pid], "added": added}
+
+
+def op_contour(store, progress, pid: str, name: str, params: dict, preview_faces: int = 2_000_000):
+    """Parallel plates of the part: one part per plate, or one part holding them all."""
+    mesh = store.get(pid)
+    p = contourlib.ContourParams.from_dict(params)
+    _ensure_memory("cut", 2 * mesh.n_faces)
+    try:
+        plates, warnings = contourlib.contour(mesh, p, _sub(progress, 0.0, 0.75))
+    except ValueError:
+        raise EngineError("contour_many") from None
+    if not plates:
+        raise EngineError("contour_none")
+    if p.combine and p.gap > 0:
+        whole = Mesh.concatenate([m for _, m in plates])
+        added = [_store_new(store, whole, name + "_contour", preview_faces, _sub(progress, 0.75, 1.0))]
+    else:
+        each = max(50_000, preview_faces // len(plates))
+        digits = max(2, len(str(plates[-1][0])))
+        added = []
+        for i, (number, part) in enumerate(plates):
+            a = 0.75 + 0.25 * i / len(plates)
+            added.append(_store_new(store, part, f"{name}_c{number:0{digits}d}", each,
+                                    _sub(progress, a, a + 0.25 / len(plates))))
+    return {"removed": [pid], "added": added, "plates": len(plates), "warnings": warnings}
 
 
 def op_surface_cut(store, progress, pid: str, name: str, kind: str, frame: dict, params: dict,
@@ -395,6 +421,7 @@ OPS = {
     "repair": op_repair,
     "cut": op_cut,
     "grid_cut": op_grid_cut,
+    "contour": op_contour,
     "surface_cut": op_surface_cut,
     "joint": op_joint,
     "connect": op_connect,

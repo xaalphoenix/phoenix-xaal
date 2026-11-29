@@ -546,5 +546,40 @@
     "title": "Apply decal",
     "body": "Builds the relief and joins it with the part (or carves it out). The part is replaced; Undo brings the old one back.",
     "recommended": "Check the preview from a few sides first."
+  },
+  "contour.axis": {
+    "title": "Direction",
+    "body": "Horizontal plates are flat layers stacked along the height (Z). Vertical plates stand upright next to each other, along X or along Y.",
+    "recommended": "Put the model on the bed first (Move tab), so horizontal really is horizontal."
+  },
+  "contour.thickness": {
+    "title": "Plate thickness",
+    "body": "How thick each plate is, in mm. Every plate gets exactly this thickness; only a plate at the very end of the model can be thinner.",
+    "recommended": "The thickness of your sheet material, or 2–5 mm for printed plates."
+  },
+  "contour.gap": {
+    "title": "Gap between plates",
+    "body": "The empty space between one plate and the next. With 0 the plates touch and together make the whole model.",
+    "recommended": "Equal to the plate thickness for an even striped look."
+  },
+  "contour.start": {
+    "title": "First plate starts at",
+    "body": "Shifts the whole row of plates along the direction, measured from the low end of the model. Use it to choose which details fall inside a plate and which in a gap.",
+    "recommended": "0, then adjust while watching the orange lines."
+  },
+  "contour.shape": {
+    "title": "Plate edges",
+    "body": "Follow the model: each plate is the real piece of the model between its two faces, with slanted edges. Straight: the outline at the middle of the plate with edges square to it, as a laser or CNC would cut it; this is also much faster on very heavy files.",
+    "recommended": "Follow the model for printing; Straight for laser or CNC cutting."
+  },
+  "contour.combine": {
+    "title": "Keep all plates in one part",
+    "body": "On: one part (one STL) holding every plate in its place. Off: every plate is its own part, named _c01, _c02, …, so you can move, print or export them one by one. Needs a gap above 0.",
+    "recommended": "Off if you print or cut the plates separately."
+  },
+  "contour.apply": {
+    "title": "Make plates",
+    "body": "Cuts the model into the plates shown by the orange lines. The model is replaced by the plates; Undo brings it back.",
+    "recommended": "If the model is not closed, repair it first."
   }
 }

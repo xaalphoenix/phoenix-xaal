@@ -15,6 +15,7 @@ from .core import connectors as C
 from .core.analyze import analyze
 from .core.io_stl import load_stl, save_stl
 from .core.mesh import Mesh
+from .core.contour import ContourParams
 from .core.decal import DecalParams
 from .core.mold import MoldParams
 from .engine import EngineClient
@@ -87,6 +88,11 @@ def run() -> int:
                                  image=img, params=DecalParams(width=8, height=8, depth=0.6, resolution=0.25).to_dict()))
         assert ev.kind == "result" and ev.result["info"]["volume_change"] > 10, ev
         outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_decal.stl")))
+        # contour: the sphere as horizontal plates in one part
+        ev = eng.wait(eng.submit("contour", pid=part["id"], name="sphere",
+                                 params=ContourParams(thickness=2.0, gap=2.0, combine=True).to_dict()))
+        assert ev.kind == "result" and ev.result["plates"] == 5, ev
+        outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_contour.stl")))
         ev = eng.wait(eng.submit("export", items=outs))
         assert ev.kind == "result", ev
         for _, path in outs:

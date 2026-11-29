@@ -10,7 +10,7 @@ from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDockWidget, QFileDialog, QHBoxLayout, QLabel, QMainWindow,
                                QMessageBox, QProgressBar, QPushButton, QScrollArea, QStyle,
-                               QTabWidget, QVBoxLayout, QWidget)
+                               QVBoxLayout, QWidget)
 from scipy.spatial.transform import Rotation
 
 from .. import APP_NAME, __version__
@@ -28,15 +28,18 @@ from .history import History, Step, snapshot
 from .i18n import LANGS, i18n, t
 from .panels.cut_panel import CutPanel
 from .connect_tool import ConnectTool
+from .contour_tool import ContourTool
 from .decal_tool import DecalTool
 from .mold_tool import MoldTool
 from .panels.connect_panel import ConnectPanel
+from .panels.contour_panel import ContourPanel
 from .panels.decal_panel import DecalPanel
 from .panels.export_panel import ExportPanel
 from .panels.mold_panel import MoldPanel
 from .panels.move_panel import MovePanel, angles_of, compose
 from .panels.repair_panel import RepairPanel
 from .parts_panel import Part, PartsPanel, fit_state
+from .tool_tabs import ToolTabs
 from .viewport import Viewport
 
 MIN_PREVIEW = 300_000
@@ -105,13 +108,15 @@ class MainWindow(QMainWindow):
         self.move = MovePanel(self.help.register)
         self.mold = MoldPanel(self.help.register)
         self.decal = DecalPanel(self.help.register)
+        self.contour = ContourPanel(self.help.register)
         self.repair = RepairPanel(self.help.register)
         self.export = ExportPanel(self.help.register)
-        self.tabs = QTabWidget()
+        self.tabs = ToolTabs()
         self._tab_keys = []
         self._tab_index = {}
         for panel, key in ((self.cut, "tab.cut"), (self.conn, "tab.connect"), (self.move, "tab.move"),
-                           (self.mold, "tab.mold"), (self.decal, "tab.decal"), (self.repair, "tab.repair"),
+                           (self.mold, "tab.mold"), (self.decal, "tab.decal"), (self.contour, "tab.contour"),
+                           (self.repair, "tab.repair"),
                            (self.export, "tab.export")):
             self._tab_index[panel] = self.tabs.addTab(_scroll(panel), "")
             self._tab_keys.append(key)
@@ -137,6 +142,7 @@ class MainWindow(QMainWindow):
         self.conn_tool = ConnectTool(self)
         self.mold_tool = MoldTool(self)
         self.decal_tool = DecalTool(self)
+        self.contour_tool = ContourTool(self)
         self._connect()
         self._pending_plane = None
         self._current_tab = self.tabs.currentIndex()
@@ -223,6 +229,13 @@ class MainWindow(QMainWindow):
         self.m_view = mb.addMenu("")
         for a in (self.a_reset, self.a_top, self.a_front, self.a_side, None, self.a_volume, self.a_edges):
             self.m_view.addSeparator() if a is None else self.m_view.addAction(a)
+        self.m_tools = mb.addMenu("")
+        self.tool_actions = []
+        for i in range(self.tabs.count()):
+            a = QAction(self)
+            a.triggered.connect(lambda _=False, i=i: self.tabs.setCurrentIndex(i))
+            self.m_tools.addAction(a)
+            self.tool_actions.append(a)
         self.m_lang = mb.addMenu("")
         for a in self.lang_actions.values():
             self.m_lang.addAction(a)
@@ -307,6 +320,7 @@ class MainWindow(QMainWindow):
         self.conn.set_busy(busy)
         self.mold.set_busy(busy)
         self.decal.set_busy(busy)
+        self.contour.set_busy(busy)
         self.move.set_busy(busy)
         self.export.set_busy(busy)
         self.parts.set_busy(busy)
@@ -804,6 +818,7 @@ class MainWindow(QMainWindow):
         self.conn_tool.refresh()
         self.mold_tool.refresh()
         self.decal_tool.refresh()
+        self.contour_tool.refresh()
 
     def _multi_selection_changed(self):
         sel = [p.id for p in self.parts.selected_parts()]
@@ -832,6 +847,7 @@ class MainWindow(QMainWindow):
         self.conn_tool.refresh()
         self.mold_tool.refresh()
         self.decal_tool.refresh()
+        self.contour_tool.refresh()
         self._update_volume()
         self._update_problems()
 
@@ -1163,6 +1179,9 @@ class MainWindow(QMainWindow):
     def _done_decal(self, job, r):
         self.decal_tool.done(job, r)
 
+    def _done_contour(self, job, r):
+        self.contour_tool.done(job, r)
+
     def _volume_toggled(self, on):
         self.a_volume.setChecked(on)
         self._update_volume()
@@ -1208,7 +1227,9 @@ class MainWindow(QMainWindow):
         self.tools_dock.setWindowTitle(t("dock.tools"))
         for i, key in enumerate(self._tab_keys):
             self.tabs.setTabText(i, t(key))
+            self.tool_actions[i].setText(t(key))
         for m, key in ((self.m_file, "menu.file"), (self.m_edit, "menu.edit"), (self.m_view, "menu.view"),
+                       (self.m_tools, "menu.tools"),
                        (self.m_lang, "menu.language"), (self.m_help, "menu.help")):
             m.setTitle(t(key))
         for a, key in ((self.a_open, "action.open"), (self.a_export_sel, "action.export_selected"),
@@ -1225,7 +1246,8 @@ class MainWindow(QMainWindow):
         self.cancel_btn.setText(t("progress.cancel"))
         for code, a in self.lang_actions.items():
             a.setChecked(code == i18n().lang)
-        for panel in (self.parts, self.cut, self.conn, self.move, self.mold, self.decal, self.repair, self.export):
+        for panel in (self.parts, self.cut, self.conn, self.move, self.mold, self.decal, self.contour, self.repair,
+                      self.export):
             panel.retranslate()
         self.decal_tool.retranslate()
         self.conn_tool.validate()
