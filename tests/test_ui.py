@@ -420,3 +420,36 @@ def test_hollow_tab_and_repair_save(window, qtbot, tmp_path, sphere, monkeypatch
     window.undo()
     wait_idle(qtbot, window)
     assert window.parts.selected_id() == pid
+
+
+def test_rebuild_tab(window, qtbot, tmp_path, sphere, monkeypatch):
+    import numpy as np
+    from PySide6.QtWidgets import QMessageBox
+
+    from phoenix_stl.core.io_stl import save_stl
+    from phoenix_stl.core.mesh import Mesh
+
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: QMessageBox.Ok)
+    other = Mesh(sphere.vertices + np.array([8, 0, 0], np.float32), sphere.faces)
+    src = str(tmp_path / "twins.stl")
+    save_stl(Mesh.concatenate([sphere, other]), src)  # two balls pushed through each other
+    window.open_files([src])
+    wait_idle(qtbot, window)
+    pid = window.parts.selected_id()
+    # the Repair tab points to the Rebuild tool
+    window.tabs.setCurrentIndex(window._tab_index[window.repair])
+    window.repair.rebuild_requested.emit()
+    assert window._tab_is(window.rebuild)
+    panel = window.rebuild
+    assert panel.apply_btn.isEnabled() and "0.1" in panel.voxel.currentText()  # finest size for a small model
+    assert panel.estimate.text() != ""
+    panel.voxel.setCurrentIndex(4)  # 0.5 mm
+    panel.smooth.setCurrentIndex(1)
+    panel.apply_btn.click()
+    wait_idle(qtbot, window)
+    part = window.parts.selected()
+    assert part.id != pid and part.status == "printable" and part.report["shells"] == 1
+    assert "0.5" in panel.info.text()
+    window.undo()
+    wait_idle(qtbot, window)
+    assert window.parts.selected_id() == pid

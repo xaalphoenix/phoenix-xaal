@@ -1,10 +1,11 @@
 """Tool pages chosen from rows of buttons (a tab bar that wraps instead of scrolling)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Signal
 from PySide6.QtWidgets import QButtonGroup, QGridLayout, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget
 
 COLUMNS = 5
+WIDTH = 400  # the same for every page, so the column does not jump when switching tools
 
 
 class ToolTabs(QWidget):
@@ -25,8 +26,12 @@ class ToolTabs(QWidget):
         self._group.setExclusive(True)
         self._group.idClicked.connect(self.setCurrentIndex)
         self.stack = QStackedWidget()
+        self.stack.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         lay.addWidget(self.bar)
         lay.addWidget(self.stack, 1)
+
+    def sizeHint(self) -> QSize:
+        return QSize(WIDTH, super().sizeHint().height())
 
     def addTab(self, page: QWidget, text: str) -> int:
         i = self.stack.addWidget(page)

@@ -21,6 +21,7 @@ from ..core import contour as contourlib
 from ..core import decal as decallib
 from ..core import hollow as hollowlib
 from ..core import mold as moldlib
+from ..core import rebuild as rebuildlib
 from ..core.boolean import NotSolid, union
 from ..core.cut import plane_cut
 from ..core.grid import cell_name, grid_cut
@@ -364,6 +365,29 @@ def op_solidify(store, progress, pid: str, name: str, preview_faces: int = 2_000
             "shells": removed}
 
 
+def op_rebuild(store, progress, pid: str, name: str, params: dict, preview_faces: int = 2_000_000):
+    """A new closed surface around the part (voxel remesh), after an ordinary repair pass."""
+    mesh = store.get(pid)
+    p = rebuildlib.RebuildParams.from_dict(params)
+    est = rebuildlib.estimate(mesh.area(), mesh.size, p.voxel)
+    avail = hardware.system_info()["ram_available"]
+    need = est["bytes"] + mesh.n_faces * 150
+    if need > 0.85 * avail:
+        raise EngineError("memory", f"{need / 2**30:.1f}|{avail / 2**30:.1f}")
+    # shells facing the wrong way and open holes would confuse inside and outside
+    fixed, _ = _repair(mesh, RepairOptions(), _sub(progress, 0.0, 0.08))
+    del mesh
+    try:
+        out, info = rebuildlib.rebuild(fixed, p, _sub(progress, 0.08, 0.9))
+    except rebuildlib.TooBig:
+        raise EngineError("rebuild_too_big") from None
+    except ValueError:
+        raise EngineError("rebuild_failed") from None
+    info["volume_before"] = fixed.volume()
+    return {"removed": [pid], "added": [_store_new(store, out, name, preview_faces, _sub(progress, 0.9, 1.0))],
+            "info": info}
+
+
 def op_transform(store, progress, items: list, on_bed: bool = False, centered: bool = False):
     """items: [(pid, name, 4x4 matrix)] -> each part replaced by its moved copy.
 
@@ -461,6 +485,7 @@ OPS = {
     "decal": op_decal,
     "hollow": op_hollow,
     "solidify": op_solidify,
+    "rebuild": op_rebuild,
     "transform": op_transform,
     "merge": op_merge,
     "restore": op_restore,

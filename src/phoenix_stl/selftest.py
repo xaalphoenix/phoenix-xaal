@@ -19,6 +19,7 @@ from .core.contour import ContourParams
 from .core.decal import DecalParams
 from .core.hollow import HollowParams
 from .core.mold import MoldParams
+from .core.rebuild import RebuildParams
 from .engine import EngineClient
 
 
@@ -99,6 +100,11 @@ def run() -> int:
                                  params=HollowParams(wall=1.5, auto_drains=2, drain_diameter=2.0).to_dict()))
         assert ev.kind == "result" and abs(ev.result["info"]["wall_min"] - 1.5) < 0.02, ev
         outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_hollow.stl")))
+        # rebuild the surface (voxel remesh) with light smoothing
+        ev = eng.wait(eng.submit("rebuild", pid=part["id"], name="sphere_rebuilt",
+                                 params=RebuildParams(voxel=0.5, smooth="light").to_dict()))
+        assert ev.kind == "result" and ev.result["info"]["triangles"] > 5000, ev
+        outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_rebuilt.stl")))
         ev = eng.wait(eng.submit("export", items=outs))
         assert ev.kind == "result", ev
         for _, path in outs:

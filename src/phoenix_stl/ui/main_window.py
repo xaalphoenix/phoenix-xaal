@@ -39,8 +39,10 @@ from .panels.export_panel import ExportPanel
 from .panels.hollow_panel import HollowPanel
 from .panels.mold_panel import MoldPanel
 from .panels.move_panel import MovePanel, angles_of, compose
+from .panels.rebuild_panel import RebuildPanel
 from .panels.repair_panel import RepairPanel
 from .parts_panel import Part, PartsPanel, fit_state
+from .rebuild_tool import RebuildTool
 from .tool_tabs import ToolTabs
 from .viewport import Viewport
 
@@ -112,6 +114,7 @@ class MainWindow(QMainWindow):
         self.decal = DecalPanel(self.help.register)
         self.contour = ContourPanel(self.help.register)
         self.hollow = HollowPanel(self.help.register)
+        self.rebuild = RebuildPanel(self.help.register)
         self.repair = RepairPanel(self.help.register)
         self.export = ExportPanel(self.help.register)
         self.tabs = ToolTabs()
@@ -119,7 +122,8 @@ class MainWindow(QMainWindow):
         self._tab_index = {}
         for panel, key in ((self.cut, "tab.cut"), (self.conn, "tab.connect"), (self.move, "tab.move"),
                            (self.mold, "tab.mold"), (self.decal, "tab.decal"), (self.contour, "tab.contour"),
-                           (self.hollow, "tab.hollow"), (self.repair, "tab.repair"),
+                           (self.hollow, "tab.hollow"), (self.rebuild, "tab.rebuild"),
+                           (self.repair, "tab.repair"),
                            (self.export, "tab.export")):
             self._tab_index[panel] = self.tabs.addTab(_scroll(panel), "")
             self._tab_keys.append(key)
@@ -147,6 +151,7 @@ class MainWindow(QMainWindow):
         self.decal_tool = DecalTool(self)
         self.contour_tool = ContourTool(self)
         self.hollow_tool = HollowTool(self)
+        self.rebuild_tool = RebuildTool(self)
         self._connect()
         self._pending_plane = None
         self._current_tab = self.tabs.currentIndex()
@@ -293,6 +298,7 @@ class MainWindow(QMainWindow):
         self.repair.show_edges_toggled.connect(self._edges_toggled)
         self.repair.solidify_requested.connect(self.solidify_selected)
         self.repair.save_requested.connect(self.save_selected)
+        self.repair.rebuild_requested.connect(lambda: self.tabs.setCurrentIndex(self._tab_index[self.rebuild]))
         self.export.export_selected.connect(lambda folder: self.export_parts(True, folder))
         self.export.export_all.connect(lambda folder: self.export_parts(False, folder))
         self.tabs.currentChanged.connect(self._tab_changed)
@@ -328,6 +334,7 @@ class MainWindow(QMainWindow):
         self.decal.set_busy(busy)
         self.contour.set_busy(busy)
         self.hollow.set_busy(busy)
+        self.rebuild.set_busy(busy)
         self.move.set_busy(busy)
         self.export.set_busy(busy)
         self.parts.set_busy(busy)
@@ -851,6 +858,7 @@ class MainWindow(QMainWindow):
         self.decal_tool.refresh()
         self.contour_tool.refresh()
         self.hollow_tool.refresh()
+        self.rebuild_tool.refresh()
 
     def _multi_selection_changed(self):
         sel = [p.id for p in self.parts.selected_parts()]
@@ -881,6 +889,7 @@ class MainWindow(QMainWindow):
         self.decal_tool.refresh()
         self.contour_tool.refresh()
         self.hollow_tool.refresh()
+        self.rebuild_tool.refresh()
         self._update_volume()
         self._update_problems()
 
@@ -1218,6 +1227,9 @@ class MainWindow(QMainWindow):
     def _done_hollow(self, job, r):
         self.hollow_tool.done(job, r)
 
+    def _done_rebuild(self, job, r):
+        self.rebuild_tool.done(job, r)
+
     def _done_solidify(self, job, r):
         new = self._apply_change(r, "action.solidify", meta=lambda i, item, old: {
             "color": old[0].color if old else None, "visible": old[0].visible if old else True})
@@ -1290,7 +1302,7 @@ class MainWindow(QMainWindow):
         for code, a in self.lang_actions.items():
             a.setChecked(code == i18n().lang)
         for panel in (self.parts, self.cut, self.conn, self.move, self.mold, self.decal, self.contour, self.hollow,
-                      self.repair, self.export):
+                      self.rebuild, self.repair, self.export):
             panel.retranslate()
         self.decal_tool.retranslate()
         self.conn_tool.validate()

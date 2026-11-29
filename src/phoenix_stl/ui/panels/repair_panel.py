@@ -29,6 +29,7 @@ class RepairPanel(QWidget):
     show_edges_toggled = Signal(bool)
     solidify_requested = Signal()
     save_requested = Signal()
+    rebuild_requested = Signal()  # open the Rebuild tool (for models repair cannot fix)
 
     def __init__(self, help_register, parent=None):
         super().__init__(parent)
@@ -56,6 +57,9 @@ class RepairPanel(QWidget):
         self.show_edges.setChecked(True)
         self.show_edges.toggled.connect(self.show_edges_toggled)
         grid.addWidget(self.show_edges, len(ROWS) + 2, 0, 1, 2)
+        self.rebuild_btn = QPushButton()
+        self.rebuild_btn.clicked.connect(self.rebuild_requested)
+        grid.addWidget(self.rebuild_btn, len(ROWS) + 3, 0, 1, 2)
         lay.addWidget(self.report_box)
 
         self.opt_box = QGroupBox()
@@ -103,7 +107,8 @@ class RepairPanel(QWidget):
                      (self.duplicates, "repair.duplicates"), (self.debris, "repair.debris"),
                      (self.orientation, "repair.orientation"), (self.holes, "repair.holes"),
                      (self.max_hole, "repair.max_hole"), (self.apply_btn, "repair.apply"),
-                     (self.solidify_btn, "repair.solidify"), (self.save_btn, "repair.save")):
+                     (self.solidify_btn, "repair.solidify"), (self.save_btn, "repair.save"),
+                     (self.rebuild_btn, "repair.rebuild")):
             help_register(w, k)
         self.retranslate()
         self.set_enabled(False)
@@ -118,7 +123,7 @@ class RepairPanel(QWidget):
         self.repair_requested.emit(self.options())
 
     def set_enabled(self, on: bool) -> None:
-        for b in (self.analyze_btn, self.apply_btn, self.solidify_btn, self.save_btn):
+        for b in (self.analyze_btn, self.apply_btn, self.solidify_btn, self.save_btn, self.rebuild_btn):
             b.setEnabled(on)
 
     def set_report(self, report: dict | None, checking: bool = False) -> None:
@@ -168,4 +173,5 @@ class RepairPanel(QWidget):
         self.apply_btn.setText(t("repair.apply"))
         self.solidify_btn.setText(t("repair.solidify"))
         self.save_btn.setText(t("repair.save"))
+        self.rebuild_btn.setText(t("repair.rebuild"))
         self.set_report(self._report)

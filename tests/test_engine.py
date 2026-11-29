@@ -291,3 +291,18 @@ def test_engine_hollow_and_solidify(engine, tmp_path, sphere, cube):
     thin = load(engine, tmp_path, cube, "box")["part"]
     ev = engine.wait(engine.submit("hollow", pid=thin["id"], name="box", params=HollowParams(wall=12.0).to_dict()))
     assert ev.kind == "error" and ev.code == "hollow_none"
+
+
+def test_engine_rebuild(engine, tmp_path, sphere):
+    from phoenix_stl.core.mesh import Mesh
+    from phoenix_stl.core.rebuild import RebuildParams
+    other = Mesh(sphere.vertices + np.array([8, 0, 0], np.float32), sphere.faces)
+    part = load(engine, tmp_path, Mesh.concatenate([sphere, other]), "twins")["part"]
+    ev = engine.wait(engine.submit("rebuild", pid=part["id"], name="twins",
+                                   params=RebuildParams(voxel=0.5, smooth="light").to_dict()))
+    assert ev.kind == "result", ev
+    assert ev.result["removed"] == [part["id"]] and ev.result["info"]["triangles"] > 10_000
+    new = ev.result["added"][0]["part"]
+    rep = engine.wait(engine.submit("analyze", pid=new["id"])).result["report"]
+    assert rep["printable"] and rep["shells"] == 1
+    assert ev.result["info"]["volume"] < ev.result["info"]["volume_before"]  # the overlap counts once now

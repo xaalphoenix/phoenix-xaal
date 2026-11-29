@@ -588,7 +588,7 @@
     "recommended": "1.5–2.5 mm for resin figures; 3 mm or more for big or load-bearing parts."
   },
   "hollow.detail": {
-    "title": "Detail of the inside",
+    "title": "Inside detail",
     "body": "How finely the inside surface is built. It only affects how smooth the hidden inside looks and how long hollowing takes; the wall thickness is exact with every choice.",
     "recommended": "Normal."
   },
@@ -631,5 +631,25 @@
     "title": "Save this part as STL",
     "body": "Saves the selected part, as it is now, to one STL file wherever you choose. Use it to take the repaired model straight out of this tab.",
     "recommended": "Check that the report says Printable first."
+  },
+  "rebuild.voxel": {
+    "title": "Detail size",
+    "body": "The new surface keeps every shape down to this size; anything smaller, and walls thinner than it, disappear. Sharp edges become rounded by about this much. Smaller sizes give more triangles and take longer.",
+    "recommended": "0.1–0.2 mm for figures to print in resin; 0.3–0.5 mm for big or simple parts."
+  },
+  "rebuild.smooth": {
+    "title": "Smoothing",
+    "body": "Rounds off the new surface after it is built. None keeps the model exactly as it is. Light removes stair-steps and noise; Strong rounds the flat facets of coarse (low-poly) models. The overall size and volume are kept.",
+    "recommended": "None for detailed models; Medium or Strong for faceted low-poly models, with a larger detail size for more rounding."
+  },
+  "rebuild.apply": {
+    "title": "Rebuild surface",
+    "body": "Runs an ordinary repair, then builds the new surface. The result is always closed and printable. The part is replaced; Undo brings the original back.",
+    "recommended": "Try Auto Repair first: it changes nothing else about the model. Rebuild when that is not enough."
+  },
+  "repair.rebuild": {
+    "title": "Rebuild the surface",
+    "body": "Opens the Rebuild tool. It draws a new closed surface around the model, which fixes what Auto Repair cannot: separate pieces pushed through each other (the report can still say Printable for those, but slicers may print them wrongly), faces inside the model, tangled triangles.",
+    "recommended": "Use it when the report still shows problems after Auto Repair, or when the model is made of pieces that overlap."
   }
 }

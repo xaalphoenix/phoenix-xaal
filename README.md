@@ -3,7 +3,7 @@
 آماده‌سازی فایل STL برای پرینت سه‌بعدی: **برش**، **اتصال** و **تعمیر**، حتی برای فایل‌های خیلی سنگین (۷۰۰MB و بیشتر).
 ورودی و خروجی فقط STL است. فایل خروجی مستقیم در Elegoo SatelLite، Chitubox و Lychee باز می‌شود.
 
-> وضعیت: فاز ۱ و ۲ کامل است. **فاز ۳**: کانتور، توخالی کردن و نصب‌کننده آماده‌اند؛ بازسازی سطح در حال ساخت است. نقشه‌ی کامل پروژه در [PLAN.md](PLAN.md) است.
+> وضعیت: فاز ۱، ۲ و ۳ کامل است (کانتور، توخالی کردن، بازسازی سطح، نصب‌کننده). نقشه‌ی کامل پروژه در [PLAN.md](PLAN.md) است.
 
 ## نصب روی ویندوز (آفلاین، بدون نصب Python)
 
@@ -84,6 +84,13 @@
 - **نگاه به داخل:** نمایش قطعه به‌صورت بریده برای دیدن دیواره و حفره.
 - تب **تعمیر:** «توپر کردن» و «ذخیره‌ی این قطعه به‌صورت STL…» همان‌جا.
 
+### بازسازی سطح (تب «بازسازی»)
+
+- یک **سطح کاملاً نو، تمیز و بسته** دور مدل کشیده می‌شود: برای مدل‌هایی که «تعمیر خودکار» درستشان نمی‌کند (تکه‌های در هم رفته، سطح‌های پنهان در داخل، مثلث‌های درهم).
+- **اندازه‌ی جزئیات** (۰٫۱ تا ۱ میلی‌متر): شکل‌ها تا همین اندازه می‌مانند و رأس‌های جدید روی سطح مدل اصلی می‌نشینند. دیواره‌های نازک‌تر از این اندازه از بین می‌روند و هشدار داده می‌شود.
+- **نرم کردن** (کم / متوسط / زیاد) برای مدل‌های زمخت و low-poly، با حفظ حجم.
+- قبل از شروع، تعداد مثلث و زمان تخمین زده می‌شود. نتیجه همیشه بسته و قابل پرینت است؛ Undo مدل اصلی را برمی‌گرداند.
+
 ### منو و نصب
 
 - ابزارها در دو ردیف دکمه و در منوی **ابزارها** هستند.
@@ -107,7 +114,7 @@
 
 ## English
 
-Prepare STL files for 3D printing: **cut**, **connect**, **repair**, slice into **contour plates**, **hollow**,
+Prepare STL files for 3D printing: **cut**, **connect**, **repair**, slice into **contour plates**, **hollow**, **rebuild** broken or low-poly surfaces,
 make **silicone mother molds** and put **text or images** on the surface, even with very heavy files. STL in, STL out.
 
 **Install on Windows (offline):** open the latest successful **Windows build** run under the repository's *Actions* tab, download the `PhoenixSTLStudio-Setup` artifact, keep all its files in one folder and run `PhoenixSTLStudio-Setup.exe` (per-user install, desktop shortcut). A portable build is in the `PhoenixSTLStudio-win64` artifact.
@@ -134,7 +141,7 @@ pyinstaller packaging/phoenix_stl.spec                 # frozen build
 ```
 src/phoenix_stl/
   core/      numpy mesh engine: io_stl, weld, analyze, repair, cut, grid, surface_cut, boolean,
-             transform, section, connectors, sdf, mold, decal, contour, hollow, lod, hardware
+             transform, section, connectors, sdf, mold, decal, contour, hollow, rebuild, lod, hardware
   engine/    separate process that owns full-resolution parts (on disk); progress, cancel, crash isolation
   ui/        PySide6 + pyvistaqt: main window, viewport, parts, panels, hover help, i18n
   i18n/      en/fa UI strings and hover-help texts (JSON)
