@@ -27,6 +27,8 @@ class RepairPanel(QWidget):
     analyze_requested = Signal()
     repair_requested = Signal(dict)
     show_edges_toggled = Signal(bool)
+    solidify_requested = Signal()
+    save_requested = Signal()
 
     def __init__(self, help_register, parent=None):
         super().__init__(parent)
@@ -80,17 +82,28 @@ class RepairPanel(QWidget):
         form.addRow(self.max_hole_label, self.max_hole)
         lay.addWidget(self.opt_box)
 
+        lay.addStretch(1)
+
+        self.footer = QWidget()  # stays visible below the scrolling settings
+        foot = QVBoxLayout(self.footer)
+        foot.setContentsMargins(10, 6, 10, 10)
         self.apply_btn = QPushButton()
         self.apply_btn.setObjectName("primary")
         self.apply_btn.clicked.connect(self._apply)
-        lay.addWidget(self.apply_btn)
-        lay.addStretch(1)
+        foot.addWidget(self.apply_btn)
+        self.solidify_btn = QPushButton()
+        self.solidify_btn.clicked.connect(self.solidify_requested)
+        foot.addWidget(self.solidify_btn)
+        self.save_btn = QPushButton()
+        self.save_btn.clicked.connect(self.save_requested)
+        foot.addWidget(self.save_btn)
 
         for w, k in ((self.analyze_btn, "repair.analyze"), (self.show_edges, "repair.show_edges"),
                      (self.merge, "repair.merge"), (self.degenerate, "repair.degenerate"),
                      (self.duplicates, "repair.duplicates"), (self.debris, "repair.debris"),
                      (self.orientation, "repair.orientation"), (self.holes, "repair.holes"),
-                     (self.max_hole, "repair.max_hole"), (self.apply_btn, "repair.apply")):
+                     (self.max_hole, "repair.max_hole"), (self.apply_btn, "repair.apply"),
+                     (self.solidify_btn, "repair.solidify"), (self.save_btn, "repair.save")):
             help_register(w, k)
         self.retranslate()
         self.set_enabled(False)
@@ -105,8 +118,8 @@ class RepairPanel(QWidget):
         self.repair_requested.emit(self.options())
 
     def set_enabled(self, on: bool) -> None:
-        self.analyze_btn.setEnabled(on)
-        self.apply_btn.setEnabled(on)
+        for b in (self.analyze_btn, self.apply_btn, self.solidify_btn, self.save_btn):
+            b.setEnabled(on)
 
     def set_report(self, report: dict | None, checking: bool = False) -> None:
         self._report = report
@@ -153,4 +166,6 @@ class RepairPanel(QWidget):
         self.max_hole_label.setText(t("repair.max_hole"))
         self.max_hole.setSpecialValueText(t("repair.max_hole_all"))
         self.apply_btn.setText(t("repair.apply"))
+        self.solidify_btn.setText(t("repair.solidify"))
+        self.save_btn.setText(t("repair.save"))
         self.set_report(self._report)

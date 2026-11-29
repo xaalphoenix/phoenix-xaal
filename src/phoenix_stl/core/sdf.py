@@ -214,16 +214,22 @@ def closest_on_triangles(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndar
 
 @dataclass
 class DistanceField:
-    """Distance from each voxel centre to the model surface (0 inside the model)."""
+    """Distance from each voxel centre to the model surface.
+
+    Inside the model it is 0, or with `signed` the depth below the surface as a
+    negative number.
+    """
     grid: Grid
     inside: np.ndarray
     dist: np.ndarray  # float32, mm
     tree: cKDTree | None = None  # surface samples
     sample_tri: np.ndarray | None = None  # triangle of each sample
     tris: np.ndarray | None = None  # (F, 3, 3) float64
+    signed: bool = False
 
     @classmethod
-    def build(cls, mesh: Mesh, h: float, pad: float, exact: bool = True, progress=None) -> "DistanceField":
+    def build(cls, mesh: Mesh, h: float, pad: float, exact: bool = True, progress=None,
+              signed: bool = False) -> "DistanceField":
         grid = Grid.around(mesh.bounds, h, pad)
         inside = occupancy(mesh, grid, progress)
         report(progress, 0.65, "Measuring distances")
@@ -231,14 +237,18 @@ class DistanceField:
         # lies on average half a voxel closer
         d = ndimage.distance_transform_edt(~inside, sampling=h)
         d = np.where(inside, 0.0, np.maximum(d - 0.5 * h, 0.0)).astype(np.float32)
+        if signed:
+            depth = ndimage.distance_transform_edt(inside, sampling=h)
+            d[inside] = -np.maximum(depth[inside] - 0.5 * h, 0.0)
+            del depth
         if not exact:
-            return cls(grid, inside, d)
+            return cls(grid, inside, d, signed=signed)
         report(progress, 0.8, "Measuring distances")
         # samples only have to find the right triangles: exact distances come from the
         # triangles themselves, so they can be sparse (faster searches)
         pts, tri_id = surface_samples(mesh, max(h, 1.0), limit=3_000_000)
         tris = mesh.vertices.astype(np.float64)[mesh.faces]
-        return cls(grid, inside, d, cKDTree(pts), tri_id, tris)
+        return cls(grid, inside, d, cKDTree(pts), tri_id, tris, signed)
 
     def closest(self, pts, bound: float = np.inf, k: int = 16) -> tuple[np.ndarray, np.ndarray]:
         """(distance, closest surface point) for each point, exact (point to triangle).
@@ -283,12 +293,15 @@ class DistanceField:
         sel = np.zeros(self.dist.shape, dtype=bool)
         for lv in levels:
             sel |= np.abs(self.dist - lv) < band
-        sel &= ~self.inside
+        if not self.signed:
+            sel &= ~self.inside
         idx = np.argwhere(sel)
-        bound = float(max(levels)) + band + 2.0 * self.grid.h
+        bound = float(max(abs(lv) for lv in levels)) + band + 2.0 * self.grid.h
         for s0 in range(0, len(idx), 2_000_000):
             chunk = idx[s0:s0 + 2_000_000]
             dd, _ = self.closest(self.grid.points(chunk), bound)
+            if self.signed:
+                dd = np.where(self.inside[tuple(chunk.T)], -dd, dd)
             cur = self.dist[tuple(chunk.T)]
             self.dist[tuple(chunk.T)] = np.where(np.isfinite(dd), dd, cur).astype(np.float32)
             report(progress, 0.85 + 0.15 * min(1.0, (s0 + len(chunk)) / max(len(idx), 1)), "Measuring distances")

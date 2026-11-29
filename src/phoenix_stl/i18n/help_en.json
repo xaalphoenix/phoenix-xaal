@@ -581,5 +581,55 @@
     "title": "Make plates",
     "body": "Cuts the model into the plates shown by the orange lines. The model is replaced by the plates; Undo brings it back.",
     "recommended": "If the model is not closed, repair it first."
+  },
+  "hollow.wall": {
+    "title": "Wall thickness",
+    "body": "How thick the shell that remains is, everywhere. It is measured on the result and shown below after hollowing. Places thinner than twice the wall stay solid.",
+    "recommended": "1.5–2.5 mm for resin figures; 3 mm or more for big or load-bearing parts."
+  },
+  "hollow.detail": {
+    "title": "Detail of the inside",
+    "body": "How finely the inside surface is built. It only affects how smooth the hidden inside looks and how long hollowing takes; the wall thickness is exact with every choice.",
+    "recommended": "Normal."
+  },
+  "hollow.solidify": {
+    "title": "If already hollow, fill it first",
+    "body": "A model that already has a closed hollow inside is made solid first, so the new wall has the thickness you ask for everywhere. Turn it off to keep the old hollow as it is.",
+    "recommended": "On."
+  },
+  "hollow.auto": {
+    "title": "Automatic drain holes",
+    "body": "Drills holes straight up from below into the lowest point of every hollow, where the resin collects. With two holes, the second lets air in so the resin runs out freely.",
+    "recommended": "2 per hollow for resin printing. Hollow the model in the position you will print it."
+  },
+  "hollow.diameter": {
+    "title": "Hole diameter",
+    "body": "Diameter of every drain hole, automatic or placed by hand.",
+    "recommended": "3–4 mm; thick resin needs bigger holes."
+  },
+  "hollow.add": {
+    "title": "Holes placed by hand",
+    "body": "Press Add, then click on the model wherever you want a hole; it is drilled straight in from there. Click a blue dot and press Remove to take it away. Holes over solid places are left out.",
+    "recommended": "Put holes where they do not show, such as under the base."
+  },
+  "hollow.look": {
+    "title": "Look inside",
+    "body": "Shows the selected part cut open through its middle so you can see the wall and the hollow. This changes only the view, not the model.",
+    "recommended": "Turn it on after hollowing to check the wall."
+  },
+  "hollow.apply": {
+    "title": "Hollow out",
+    "body": "Builds the hollow and the drain holes. The part is replaced by the hollow one; Undo brings the solid one back.",
+    "recommended": "The model should be closed (printable) first; if not, repair it."
+  },
+  "repair.solidify": {
+    "title": "Make solid",
+    "body": "Removes closed hollows inside the model, leaving a completely solid model. Useful before cutting or before hollowing again with another wall thickness.",
+    "recommended": "Only when the model has an old hollow you do not want."
+  },
+  "repair.save": {
+    "title": "Save this part as STL",
+    "body": "Saves the selected part, as it is now, to one STL file wherever you choose. Use it to take the repaired model straight out of this tab.",
+    "recommended": "Check that the report says Printable first."
   }
 }

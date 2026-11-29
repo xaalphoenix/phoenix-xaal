@@ -19,6 +19,7 @@ from ..core.analyze import analyze as _analyze
 from ..core import connectors as conn
 from ..core import contour as contourlib
 from ..core import decal as decallib
+from ..core import hollow as hollowlib
 from ..core import mold as moldlib
 from ..core.boolean import NotSolid, union
 from ..core.cut import plane_cut
@@ -334,6 +335,35 @@ def op_decal(store, progress, pid: str, name: str, origin, normal, image, params
             "info": info}
 
 
+def op_hollow(store, progress, pid: str, name: str, params: dict, preview_faces: int = 2_000_000):
+    """An even wall with an empty inside (and drain holes); the part is replaced."""
+    mesh = store.get(pid)
+    p = hollowlib.HollowParams.from_dict(params)
+    if p.drains or p.auto_drains:
+        _ensure_memory("boolean", 2 * mesh.n_faces)
+    budget = int(0.5 * hardware.system_info()["ram_available"])
+    try:
+        out, info = hollowlib.hollow(mesh, p, _sub(progress, 0.0, 0.9), budget)
+    except hollowlib.NoCavity:
+        raise EngineError("hollow_none") from None
+    except MemoryError:
+        raise EngineError("hollow_too_big") from None
+    except NotSolid:
+        raise EngineError("not_solid_cut") from None
+    return {"removed": [pid], "added": [_store_new(store, out, name, preview_faces, _sub(progress, 0.9, 1.0))],
+            "info": info}
+
+
+def op_solidify(store, progress, pid: str, name: str, preview_faces: int = 2_000_000):
+    """Drop the shells inside the model (its old cavities), leaving it solid."""
+    mesh = store.get(pid)
+    out, removed = hollowlib.solidify(mesh, _sub(progress, 0.0, 0.8))
+    if not removed:
+        raise EngineError("solidify_none")
+    return {"removed": [pid], "added": [_store_new(store, out, name, preview_faces, _sub(progress, 0.8, 1.0))],
+            "shells": removed}
+
+
 def op_transform(store, progress, items: list, on_bed: bool = False, centered: bool = False):
     """items: [(pid, name, 4x4 matrix)] -> each part replaced by its moved copy.
 
@@ -429,6 +459,8 @@ OPS = {
     "mold_preview": op_mold_preview,
     "mold_build": op_mold_build,
     "decal": op_decal,
+    "hollow": op_hollow,
+    "solidify": op_solidify,
     "transform": op_transform,
     "merge": op_merge,
     "restore": op_restore,

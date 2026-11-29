@@ -373,3 +373,50 @@ def test_contour_tab_and_tools_menu(window, qtbot, tmp_path, sphere):
     window.undo()
     wait_idle(qtbot, window)
     assert [p.name for p in window.parts.parts.values()] == ["ball"]
+
+
+def test_hollow_tab_and_repair_save(window, qtbot, tmp_path, sphere, monkeypatch):
+    import numpy as np
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+    from phoenix_stl.core.analyze import analyze
+    from phoenix_stl.core.io_stl import load_stl, save_stl
+
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: QMessageBox.Ok)
+    src = str(tmp_path / "ball.stl")
+    save_stl(sphere, src)
+    window.open_files([src])
+    wait_idle(qtbot, window)
+    window.tabs.setCurrentIndex(window._tab_index[window.hollow])
+    tool, panel = window.hollow_tool, window.hollow
+    pid = window.parts.selected_id()
+    assert tool.pid == pid and panel.apply_btn.isEnabled()
+    panel.wall.setValue(1.5)
+    panel.auto.setCurrentIndex(1)
+    # one hole by hand on the side, shown as a marker that can be removed again
+    tool._picked(pid, np.array([10.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]))
+    tool._picked(pid, np.array([0.0, 10.0, 0.0]), np.array([0.0, 1.0, 0.0]))
+    assert len(tool.drains) == 2 and panel.remove_btn.isEnabled()
+    tool.remove()
+    assert len(tool.drains) == 1 and window.viewport._handles["owner"] == "hollow"
+    panel.apply_btn.click()
+    wait_idle(qtbot, window)
+    part = window.parts.selected()
+    assert part.id != pid and part.status == "printable" and tool.drains == []
+    assert "1.50" in panel.info.text() and "2" in panel.info.text()  # measured wall; two drain holes
+    panel.look.setChecked(True)
+    assert window.viewport.actors[part.id].GetMapper().GetClippingPlanes().GetNumberOfItems() == 1
+    # leaving the tab ends the cut-open view; the Repair tab saves the part straight to a file
+    window.tabs.setCurrentIndex(window._tab_index[window.repair])
+    assert window.viewport.actors[part.id].GetMapper().GetClippingPlanes() is None or \
+        window.viewport.actors[part.id].GetMapper().GetClippingPlanes().GetNumberOfItems() == 0
+    out = str(tmp_path / "saved" / "hollow_ball")
+    (tmp_path / "saved").mkdir()
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (out, "STL (*.stl)"))
+    window.repair.save_btn.click()
+    wait_idle(qtbot, window)
+    saved = load_stl(out + ".stl")
+    assert analyze(saved)[0].printable and saved.n_faces == part.n_faces
+    window.undo()
+    wait_idle(qtbot, window)
+    assert window.parts.selected_id() == pid

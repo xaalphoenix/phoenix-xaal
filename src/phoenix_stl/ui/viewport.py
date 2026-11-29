@@ -127,6 +127,19 @@ class Viewport(QWidget):
             self.render()
 
     # -- mouse modes: drag parts, pick a surface ----------------------------------
+    def set_clip(self, pid: str | None, origin=None, normal=None) -> None:
+        """Show one part cut open (display only): hides what lies on the normal's side."""
+        from vtkmodules.vtkCommonDataModel import vtkPlane
+        for other, actor in self.actors.items():
+            actor.GetMapper().RemoveAllClippingPlanes()
+        actor = self.actors.get(pid) if pid else None
+        if actor is not None and origin is not None:
+            plane = vtkPlane()
+            plane.SetOrigin(*[float(x) for x in origin])
+            plane.SetNormal(*[-float(x) for x in normal])  # VTK keeps the side the normal points to
+            actor.GetMapper().AddClippingPlane(plane)
+        self.render()
+
     def set_drag(self, pids, on_move=None, on_done=None) -> None:
         """Left-drag on one of `pids` slides it on the bed (Shift: up/down).
 

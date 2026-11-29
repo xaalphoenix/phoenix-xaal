@@ -3,14 +3,17 @@
 آماده‌سازی فایل STL برای پرینت سه‌بعدی: **برش**، **اتصال** و **تعمیر**، حتی برای فایل‌های خیلی سنگین (۷۰۰MB و بیشتر).
 ورودی و خروجی فقط STL است. فایل خروجی مستقیم در Elegoo SatelLite، Chitubox و Lychee باز می‌شود.
 
-> وضعیت: **فاز ۲ در حال ساخت**. مرحله‌ی A (جابه‌جایی، Undo، Merge)، B (برش‌های پیشرفته)، C (پین و زبانه) و D (پس‌قالب سیلیکون) آماده‌اند. نقشه‌ی کامل پروژه در [PLAN.md](PLAN.md) است.
+> وضعیت: فاز ۱ و ۲ کامل است. **فاز ۳**: کانتور، توخالی کردن و نصب‌کننده آماده‌اند؛ بازسازی سطح در حال ساخت است. نقشه‌ی کامل پروژه در [PLAN.md](PLAN.md) است.
 
-## اجرا روی ویندوز (بدون نصب Python)
+## نصب روی ویندوز (آفلاین، بدون نصب Python)
 
 1. در GitHub به تب **Actions** بروید و آخرین اجرای موفق **Windows build** را باز کنید.
-2. پایین صفحه، از بخش **Artifacts** فایل `PhoenixSTLStudio-win64` را دانلود کنید.
-3. فایل zip را باز کنید و `PhoenixSTLStudio\PhoenixSTLStudio.exe` را اجرا کنید.
+2. پایین صفحه، از بخش **Artifacts** فایل `PhoenixSTLStudio-Setup` را دانلود و باز کنید.
+3. همه‌ی فایل‌ها (`PhoenixSTLStudio-Setup.exe` و فایل‌های `.bin`) را در یک پوشه نگه دارید و `PhoenixSTLStudio-Setup.exe` را اجرا کنید.
+   برنامه برای همان کاربر نصب می‌شود (رمز Admin لازم نیست)، آیکن روی دسکتاپ می‌گذارد و به اینترنت نیازی ندارد.
    اگر ویندوز هشدار SmartScreen داد: **More info ← Run anyway** (برنامه هنوز امضای دیجیتال ندارد).
+
+نسخه‌ی بدون نصب هم هست: artifact با نام `PhoenixSTLStudio-win64` (zip را باز و `PhoenixSTLStudio.exe` را اجرا کنید).
 
 ## قابلیت‌های فاز ۱
 
@@ -64,6 +67,28 @@
 - **پیچیدن دور استوانه** برای بطری، دست و ستون؛ شعاع خودکار از روی سطح اندازه‌گیری می‌شود.
 - پیش‌نمایش رنگی روی خود سطح مدل. نتیجه یک قطعه‌ی بسته و قابل پرینت است؛ Undo قطعه‌ی قبلی را برمی‌گرداند.
 
+## قابلیت‌های فاز ۳
+
+### کانتور (تب «کانتور»)
+
+- مدل به **ورقه‌های موازی** با **ضخامت** و **فاصله‌ی** دلخواه بریده می‌شود: افقی (روی هم، در امتداد Z) یا عمودی (کنار هم، در امتداد X یا Y).
+- لبه‌ی ورقه‌ها **هم‌شکل مدل** (تکه‌ی واقعی مدل بین دو رویه) یا **صاف** (خط دور وسط ورقه، برای برش لیزر و CNC).
+- خط‌های نارنجی جای هر ورقه را زنده نشان می‌دهند، با شمارنده‌ی تعداد ورقه‌ها. «شروع اولین ورقه» کل ردیف را جابه‌جا می‌کند.
+- خروجی: هر ورقه یک قطعه‌ی جدا (`_c01`، `_c02`، …) یا همه در یک قطعه. مدل ۱۵ میلیون مثلثی در حدود ۱۰ ثانیه ورقه می‌شود.
+
+### توخالی کردن (تب «توخالی»)
+
+- داخل مدل خالی می‌شود و **دیواره‌ای با ضخامت دلخواه** می‌ماند. بیرون مدل دست نمی‌خورد و ضخامت دیواره روی نتیجه اندازه‌گیری و نشان داده می‌شود.
+- **سوراخ تخلیه:** خودکار در پایین‌ترین نقطه‌ی هر حفره (۱ یا ۲ سوراخ)، یا دستی با کلیک روی مدل؛ قطر قابل تنظیم.
+- مدلی که از قبل توخالی است اول توپر می‌شود تا دیواره‌ی جدید همه‌جا یکسان باشد.
+- **نگاه به داخل:** نمایش قطعه به‌صورت بریده برای دیدن دیواره و حفره.
+- تب **تعمیر:** «توپر کردن» و «ذخیره‌ی این قطعه به‌صورت STL…» همان‌جا.
+
+### منو و نصب
+
+- ابزارها در دو ردیف دکمه و در منوی **ابزارها** هستند.
+- نصب‌کننده‌ی ویندوز با آیکن دسکتاپ و «Open with» برای فایل‌های STL.
+
 ## میانبرها
 
 | کلید | کار |
@@ -82,10 +107,10 @@
 
 ## English
 
-Prepare STL files for 3D printing: **cut**, **connect**, **repair**, make **silicone mother molds** and put
-**text or images** on the surface, even with very heavy files. STL in, STL out.
+Prepare STL files for 3D printing: **cut**, **connect**, **repair**, slice into **contour plates**, **hollow**,
+make **silicone mother molds** and put **text or images** on the surface, even with very heavy files. STL in, STL out.
 
-**Run on Windows:** open the latest successful **Windows build** run under the repository's *Actions* tab, download the `PhoenixSTLStudio-win64` artifact, unzip it, and run `PhoenixSTLStudio.exe`.
+**Install on Windows (offline):** open the latest successful **Windows build** run under the repository's *Actions* tab, download the `PhoenixSTLStudio-Setup` artifact, keep all its files in one folder and run `PhoenixSTLStudio-Setup.exe` (per-user install, desktop shortcut). A portable build is in the `PhoenixSTLStudio-win64` artifact.
 
 **Run from source** (Python 3.10+):
 
@@ -109,7 +134,7 @@ pyinstaller packaging/phoenix_stl.spec                 # frozen build
 ```
 src/phoenix_stl/
   core/      numpy mesh engine: io_stl, weld, analyze, repair, cut, grid, surface_cut, boolean,
-             transform, section, connectors, sdf, mold, decal, lod, hardware
+             transform, section, connectors, sdf, mold, decal, contour, hollow, lod, hardware
   engine/    separate process that owns full-resolution parts (on disk); progress, cancel, crash isolation
   ui/        PySide6 + pyvistaqt: main window, viewport, parts, panels, hover help, i18n
   i18n/      en/fa UI strings and hover-help texts (JSON)

@@ -25,6 +25,7 @@ from . import style
 from .engine_bridge import EngineBridge
 from .help_hover import HoverHelp
 from .history import History, Step, snapshot
+from .hollow_tool import HollowTool
 from .i18n import LANGS, i18n, t
 from .panels.cut_panel import CutPanel
 from .connect_tool import ConnectTool
@@ -35,6 +36,7 @@ from .panels.connect_panel import ConnectPanel
 from .panels.contour_panel import ContourPanel
 from .panels.decal_panel import DecalPanel
 from .panels.export_panel import ExportPanel
+from .panels.hollow_panel import HollowPanel
 from .panels.mold_panel import MoldPanel
 from .panels.move_panel import MovePanel, angles_of, compose
 from .panels.repair_panel import RepairPanel
@@ -109,6 +111,7 @@ class MainWindow(QMainWindow):
         self.mold = MoldPanel(self.help.register)
         self.decal = DecalPanel(self.help.register)
         self.contour = ContourPanel(self.help.register)
+        self.hollow = HollowPanel(self.help.register)
         self.repair = RepairPanel(self.help.register)
         self.export = ExportPanel(self.help.register)
         self.tabs = ToolTabs()
@@ -116,7 +119,7 @@ class MainWindow(QMainWindow):
         self._tab_index = {}
         for panel, key in ((self.cut, "tab.cut"), (self.conn, "tab.connect"), (self.move, "tab.move"),
                            (self.mold, "tab.mold"), (self.decal, "tab.decal"), (self.contour, "tab.contour"),
-                           (self.repair, "tab.repair"),
+                           (self.hollow, "tab.hollow"), (self.repair, "tab.repair"),
                            (self.export, "tab.export")):
             self._tab_index[panel] = self.tabs.addTab(_scroll(panel), "")
             self._tab_keys.append(key)
@@ -143,6 +146,7 @@ class MainWindow(QMainWindow):
         self.mold_tool = MoldTool(self)
         self.decal_tool = DecalTool(self)
         self.contour_tool = ContourTool(self)
+        self.hollow_tool = HollowTool(self)
         self._connect()
         self._pending_plane = None
         self._current_tab = self.tabs.currentIndex()
@@ -287,6 +291,8 @@ class MainWindow(QMainWindow):
         self.repair.analyze_requested.connect(self.analyze_selected)
         self.repair.repair_requested.connect(self.repair_selected)
         self.repair.show_edges_toggled.connect(self._edges_toggled)
+        self.repair.solidify_requested.connect(self.solidify_selected)
+        self.repair.save_requested.connect(self.save_selected)
         self.export.export_selected.connect(lambda folder: self.export_parts(True, folder))
         self.export.export_all.connect(lambda folder: self.export_parts(False, folder))
         self.tabs.currentChanged.connect(self._tab_changed)
@@ -321,6 +327,7 @@ class MainWindow(QMainWindow):
         self.mold.set_busy(busy)
         self.decal.set_busy(busy)
         self.contour.set_busy(busy)
+        self.hollow.set_busy(busy)
         self.move.set_busy(busy)
         self.export.set_busy(busy)
         self.parts.set_busy(busy)
@@ -433,6 +440,7 @@ class MainWindow(QMainWindow):
         if ev.key() == Qt.Key_Escape:
             self.viewport.cancel_pick()
             self.decal.set_place_mode(False)
+            self.hollow.set_add_mode(False)
         super().keyPressEvent(ev)
 
     # -- actions ----------------------------------------------------------------------
@@ -463,6 +471,29 @@ class MainWindow(QMainWindow):
             if p is not None:
                 self.engine.submit("repair", tag={"pid": p.id}, pid=p.id, name=p.name, options=options,
                                    preview_faces=self.preview_faces(0))
+        self._after_commit(go)
+
+    def solidify_selected(self):
+        def go():
+            p = self.parts.selected()
+            if p is not None:
+                self.engine.submit("solidify", tag={"pid": p.id}, pid=p.id, name=p.name,
+                                   preview_faces=self.preview_faces(0))
+        self._after_commit(go)
+
+    def save_selected(self):
+        """Save the selected part as one STL file, wherever the user picks."""
+        def go():
+            p = self.parts.selected()
+            if p is None:
+                return
+            start = os.path.join(self.export.folder.text().strip(), safe_filename(p.name) + ".stl")
+            path, _ = QFileDialog.getSaveFileName(self, t("repair.save"), start, "STL (*.stl)")
+            if not path:
+                return
+            if not path.lower().endswith(".stl"):
+                path += ".stl"
+            self.engine.submit("export", tag={"folder": os.path.dirname(path)}, items=[(p.id, path)])
         self._after_commit(go)
 
     def cut_selected(self, normal, origin, keep: str):
@@ -819,6 +850,7 @@ class MainWindow(QMainWindow):
         self.mold_tool.refresh()
         self.decal_tool.refresh()
         self.contour_tool.refresh()
+        self.hollow_tool.refresh()
 
     def _multi_selection_changed(self):
         sel = [p.id for p in self.parts.selected_parts()]
@@ -848,6 +880,7 @@ class MainWindow(QMainWindow):
         self.mold_tool.refresh()
         self.decal_tool.refresh()
         self.contour_tool.refresh()
+        self.hollow_tool.refresh()
         self._update_volume()
         self._update_problems()
 
@@ -1182,6 +1215,16 @@ class MainWindow(QMainWindow):
     def _done_contour(self, job, r):
         self.contour_tool.done(job, r)
 
+    def _done_hollow(self, job, r):
+        self.hollow_tool.done(job, r)
+
+    def _done_solidify(self, job, r):
+        new = self._apply_change(r, "action.solidify", meta=lambda i, item, old: {
+            "color": old[0].color if old else None, "visible": old[0].visible if old else True})
+        for p in new:
+            self._analyze(p)
+        self.status("solidify.done", n=i18n().num(r["shells"]))
+
     def _volume_toggled(self, on):
         self.a_volume.setChecked(on)
         self._update_volume()
@@ -1246,8 +1289,8 @@ class MainWindow(QMainWindow):
         self.cancel_btn.setText(t("progress.cancel"))
         for code, a in self.lang_actions.items():
             a.setChecked(code == i18n().lang)
-        for panel in (self.parts, self.cut, self.conn, self.move, self.mold, self.decal, self.contour, self.repair,
-                      self.export):
+        for panel in (self.parts, self.cut, self.conn, self.move, self.mold, self.decal, self.contour, self.hollow,
+                      self.repair, self.export):
             panel.retranslate()
         self.decal_tool.retranslate()
         self.conn_tool.validate()

@@ -269,3 +269,25 @@ def test_engine_contour(engine, tmp_path, sphere):
     ev = engine.wait(engine.submit("contour", pid=part["id"], name="ball",
                                    params=ContourParams(thickness=0.005, gap=0.001).to_dict()))
     assert ev.kind == "error" and ev.code == "contour_many"
+
+
+def test_engine_hollow_and_solidify(engine, tmp_path, sphere, cube):
+    from phoenix_stl.core.hollow import HollowParams
+    part = load(engine, tmp_path, sphere, "ball")["part"]
+    ev = engine.wait(engine.submit("hollow", pid=part["id"], name="ball",
+                                   params=HollowParams(wall=1.5, auto_drains=2, drain_diameter=2.0).to_dict()))
+    assert ev.kind == "result", ev
+    info = ev.result["info"]
+    assert abs(info["wall_min"] - 1.5) < 0.01 and info["drains"] == 2 and ev.result["removed"] == [part["id"]]
+    new = ev.result["added"][0]["part"]
+    assert engine.wait(engine.submit("analyze", pid=new["id"])).result["report"]["printable"]
+    # closed hollow, then made solid again
+    ev = engine.wait(engine.submit("hollow", pid=part["id"], name="ball", params=HollowParams(wall=1.5).to_dict()))
+    closed = ev.result["added"][0]["part"]
+    ev = engine.wait(engine.submit("solidify", pid=closed["id"], name="ball"))
+    assert ev.kind == "result" and ev.result["shells"] == 1
+    ev = engine.wait(engine.submit("solidify", pid=part["id"], name="ball"))
+    assert ev.kind == "error" and ev.code == "solidify_none"
+    thin = load(engine, tmp_path, cube, "box")["part"]
+    ev = engine.wait(engine.submit("hollow", pid=thin["id"], name="box", params=HollowParams(wall=12.0).to_dict()))
+    assert ev.kind == "error" and ev.code == "hollow_none"

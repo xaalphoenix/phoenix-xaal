@@ -17,6 +17,7 @@ from .core.io_stl import load_stl, save_stl
 from .core.mesh import Mesh
 from .core.contour import ContourParams
 from .core.decal import DecalParams
+from .core.hollow import HollowParams
 from .core.mold import MoldParams
 from .engine import EngineClient
 
@@ -93,6 +94,11 @@ def run() -> int:
                                  params=ContourParams(thickness=2.0, gap=2.0, combine=True).to_dict()))
         assert ev.kind == "result" and ev.result["plates"] == 5, ev
         outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_contour.stl")))
+        # hollow with drain holes: a 1.5 mm wall, measured
+        ev = eng.wait(eng.submit("hollow", pid=part["id"], name="sphere_hollow",
+                                 params=HollowParams(wall=1.5, auto_drains=2, drain_diameter=2.0).to_dict()))
+        assert ev.kind == "result" and abs(ev.result["info"]["wall_min"] - 1.5) < 0.02, ev
+        outs.append((ev.result["added"][0]["part"]["id"], os.path.join(tmp, "sphere_hollow.stl")))
         ev = eng.wait(eng.submit("export", items=outs))
         assert ev.kind == "result", ev
         for _, path in outs:

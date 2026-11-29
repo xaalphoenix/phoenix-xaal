@@ -2,7 +2,6 @@ import manifold3d as m3d
 import numpy as np
 import pytest
 
-from conftest import from_manifold
 from phoenix_stl.core import contour as C
 from phoenix_stl.core.analyze import analyze
 from phoenix_stl.core.boolean import to_manifold
